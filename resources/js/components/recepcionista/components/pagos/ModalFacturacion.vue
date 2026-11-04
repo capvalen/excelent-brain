@@ -187,6 +187,16 @@ export default{
 	props:{
 		idSede:null, pago:null
 	},
+	computed:{
+		sede(){
+			const sedes = {
+				1: { nombre: 'eltambo', idSede: 1, ruc: '20601862329', idLocal: 1 },
+				2: { nombre: 'sancarlos', idSede: 2, ruc: '20614202476', idLocal: 1 },
+				4: { nombre: 'sancarlos', idSede: 4, ruc: '20614202476', idLocal: 2 } //idLocal: juego de sedes en el facturador final (Huáscar)
+			}
+			return sedes[this.idSede] || sedes[1]
+		}
+	},
 	methods:{
 		agregarMontoFecha(){
 			event.preventDefault()
@@ -311,17 +321,17 @@ export default{
     },
 		generarComprobante(){
 			if( !this.validaciones() ) return
-			let sede = this.idSede == 1 ? 'eltambo' : 'sancarlos' //1= el tambo, 2 = san carlos
 			let url = null
 			let empresa = null
 			let cliente = null
 			let jsonProductos = []
 			
-			if( process.env.NODE_ENV === 'production' ) url = 'https://apps.infocatsoluciones.com/excelentemente/'+sede+'/php/insertarBoleta_v4.php'
+			if( process.env.NODE_ENV === 'production' ) url = 'https://apps.infocatsoluciones.com/excelentemente/'+this.sede.nombre+'/php/insertarBoleta_v4.php'
 			else url = 'http://localhost/pluginSunat/php/insertarBoleta_v4.php'
 
 
 			let comprobantes = { '01': 'FE01', '03': 'BE01', '0': '', '-1': '' }
+			let comprobantes_huascar = { '01': 'FE02', '03': 'BE02', '0': '', '-1': '' }
 			
 
 			if(this.idSede == 1) {//El Tambo
@@ -329,16 +339,18 @@ export default{
 					ruc: '20601862329',
 					crearArchivo: 0,
 					facturador: "",
-					sucursal: "001"
+					sucursal: "001",
+					idLocal: this.sede.idLocal
 				}
 				
 			}
-			if(this.idSede == 2) {//San carlos
+			if(this.idSede == 2 || this.idSede == 4) {//San carlos (2) y Huascar (4)
 				empresa = {
 					ruc: '20614202476',
 					crearArchivo: 0,
 					facturador: "",
-					sucursal: "001"
+					sucursal: "001",
+					idLocal: this.sede.idLocal //juego de sedes en el facturador final
 				}
 			}
 
@@ -353,7 +365,8 @@ export default{
 
 			jsonProductos = this.facturacion.conceptos
 			
-			let cabecera = { tipo: this.facturacion.tipoEmision, serie: comprobantes[this.facturacion.tipoEmision], fecha: this.hoy }
+			let nuevaSerie = this.idSede == 4 ? comprobantes_huascar : comprobantes
+			let cabecera = { tipo: this.facturacion.tipoEmision, serie: nuevaSerie[this.facturacion.tipoEmision], fecha: this.hoy }
 
 			this.$swal.fire({
 				title: 'Enviando Comprobante Electrónico',
@@ -431,10 +444,9 @@ export default{
 			alertify.notify('<i class="fa-solid fa-circle-check"></i> ' + 'Comprobante registrado exitosamente', 'success', 10);
 		},
 		async imprimirComprobante(tipo){
-			let sede = this.idSede == 1 ? 'eltambo' : 'sancarlos'
 			let url = null
 			if( process.env.NODE_ENV === 'production' ){
-				url = 'https://apps.infocatsoluciones.com/excelentemente/'+sede+'/php/apiComprobantePorCorrelativo.php'}
+				url = 'https://apps.infocatsoluciones.com/excelentemente/'+this.sede.nombre+'/php/apiComprobantePorCorrelativo.php'}
 			else url = 'http://127.0.0.1/pluginSunat/php/apiComprobantePorCorrelativo.php'
 
 			
@@ -501,12 +513,11 @@ export default{
 			}
 			if(tipo=='pdf'){
 				let token = btoa( cuerpo.serie+'-'+cuerpo.correlativo )
-				window.open('https://apps.infocatsoluciones.com/excelentemente/' + sede + `/ticket.php?serie=${cuerpo.serie}&correlativo=${cuerpo.correlativo}&token=${token}`, '_blank');
+				window.open('https://apps.infocatsoluciones.com/excelentemente/' + this.sede.nombre + `/ticket.php?serie=${cuerpo.serie}&correlativo=${cuerpo.correlativo}&token=${token}`, '_blank');
 			}
 		},
 		irPanelBaja(){
-			let sede = this.idSede == 1 ? 'eltambo' : 'sancarlos'
-			window.open('https://apps.infocatsoluciones.com/excelentemente/'+sede+'/php/accesoFast.php?token='+process.env.FACTURACION_TOKEN, '_blank');
+			window.open('https://apps.infocatsoluciones.com/excelentemente/'+this.sede.nombre+'/php/accesoFast.php?token='+process.env.FACTURACION_TOKEN+'&idSede='+this.sede.idSede, '_blank');
 		},
 		cambiarEmision(){
 			if( this.facturacion.tipoEmision == '03'){ //boletas, seteamos al contado

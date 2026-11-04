@@ -384,8 +384,14 @@ export default {
 						}
 				},
 		irPanelBaja(){
-			let sede = this.$attrs.idSede == 1 ? 'eltambo' : 'sancarlos'
-			window.open('https://apps.infocatsoluciones.com/excelentemente/'+sede+'/php/accesoFast.php?token='+process.env.FACTURACION_TOKEN, '_blank');
+			//console.log(process.env.FACTURACION_TOKEN)
+			const sedes = {
+				1: { nombre: 'eltambo', idLocal: 1 },
+				2: { nombre: 'sancarlos', idLocal: 1 },
+				4: { nombre: 'sancarlos', idLocal: 2 }
+			}
+			let sede = sedes[this.$attrs.idSede] || sedes[1]
+			window.open('https://apps.infocatsoluciones.com/excelentemente/'+sede.nombre+'/php/accesoFast.php?token='+process.env.FACTURACION_TOKEN+'&idSede='+sede.idLocal, '_blank');
 		}
 		}
 }
