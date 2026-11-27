@@ -1,7 +1,13 @@
 <template>
 	<div class="modal fade" id="modalFacturacion" tabindex="-1" role="dialog" aria-hidden="true">
 		<div class="modal-dialog modal-dialog-centered " :class="{'modal-lg': pago?.voucher}" >
-			<div class="modal-content">
+			<div class="modal-content position-relative">
+				<div v-if="enviando" class="overlay-enviando">
+					<div class="text-center text-white">
+						<div class="spinner-border mb-2" role="status"></div>
+						<p class="mb-0">Enviando comprobante electrónico...</p>
+					</div>
+				</div>
 				<div class="modal-header">
 					<h5 class="modal-title" id="exampleModalLabel">Facturación Electrónica</h5>
 					        <button type="button" id="cerrModalEstado" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -145,7 +151,11 @@
 						</div>
 
 						<div class="d-flex mt-3">
-							<button class="btn btn-block btn-primary" @click="generarComprobante()"><img :src="require('/img/sunat_logo.webp')" style="width: 15px" alt=""> Generar comprobante</button>
+							<button class="btn btn-block btn-primary" :disabled="enviando" @click="generarComprobante()">
+								<span v-if="enviando" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+								<img v-else :src="require('/img/sunat_logo.webp')" style="width: 15px" alt="">
+								{{ enviando ? 'Enviando...' : 'Generar comprobante' }}
+							</button>
 						</div>
 					
 					</div>
@@ -168,6 +178,7 @@ export default{
 	name: 'ModalFacturacion',
 	data(){ return{
 		hoy: moment().format('YYYY-MM-DD'),
+		enviando: false,
 		facturacion:{
 			tipoEmision:'03',
 			fecha: '',
@@ -317,10 +328,11 @@ export default{
         }
         
         event.target.value = valor;
-        this.facturacion.monto = valor;
     },
 		generarComprobante(){
+			if( this.enviando ) return
 			if( !this.validaciones() ) return
+			this.enviando = true
 			let url = null
 			let empresa = null
 			let cliente = null
@@ -368,29 +380,21 @@ export default{
 			let nuevaSerie = this.idSede == 4 ? comprobantes_huascar : comprobantes
 			let cabecera = { tipo: this.facturacion.tipoEmision, serie: nuevaSerie[this.facturacion.tipoEmision], fecha: this.hoy }
 
-			this.$swal.fire({
-				title: 'Enviando Comprobante Electrónico',
-				timerProgressBar: true,
-				didOpen: () => {
-					timerProgressBar: true,
-					this.$swal.showLoading()
-				},
-			})
-
 			console.log('psod',jsonProductos)
 			this.axios.post(url, { empresa, cliente, cabecera, jsonProductos })
 			.then(resp => {
 				console.log(resp.data)
 				this.registrarSerie(resp.data.cliente.serie+'-'+resp.data.cliente.correlativo)
-				this.$swal.close();
 			})
 			.catch(error=>{
-				this.$swal.close()
 				this.$swal.fire({
 					icon: "error",
 					title: 'Hubo un error al enviar el comprobante',
 					timer: 1500, //1 seg
 				})
+			})
+			.finally(() => {
+				this.enviando = false
 			})
 
 		},
@@ -570,6 +574,19 @@ export default{
 }
 </script>
 <style>
+.overlay-enviando{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 1060;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.55);
+	border-radius: inherit;
+}
 .impresionComprobante{
 	cursor:pointer;
 }
