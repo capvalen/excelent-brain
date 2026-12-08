@@ -1,4 +1,5 @@
 <template>
+	<div>
 	<div class="modal fade" id="modalFacturacion" tabindex="-1" role="dialog" aria-hidden="true">
 		<div class="modal-dialog modal-dialog-centered " :class="{'modal-lg': pago?.voucher}" >
 			<div class="modal-content position-relative">
@@ -20,7 +21,7 @@
 								<div class="card-body">
 									<div class="">
 										<div class="text-center">
-											<img class="mx-auto" :src="require('/img/pdf_logo.jpg')" style="width: 35px" alt="">
+											<img class="mx-auto" src="https://infocatsoluciones.com/img/pdf_logo.jpg" alt="">
 											<p class="mb-0">Ticket Interno</p>
 											<p class="mb-0"><small>Impresión en PDF</small></p>
 										</div>
@@ -32,7 +33,7 @@
 							<div class="card impresionComprobante" id="imprimirSunat" v-if="pago?.voucher" @click="imprimirComprobante('fisico')">
 								<div class="card-body">
 									<div class="text-center">
-										<img class="mx-auto" :src="require('/img/sunat_logo.webp')" style="width: 35px" alt="">
+										<img class="mx-auto" src="https://infocatsoluciones.com/img/sunat_logo.webp" alt="">
 										<p class="mb-0">Impresión Física</p>
 										<p class="mb-0"><small>Comprobante SUNAT</small></p>
 									</div>
@@ -43,7 +44,7 @@
 							<div class="card impresionComprobante" id="imprimirSunat" v-if="pago?.voucher" @click="imprimirComprobante('pdf')">
 								<div class="card-body">
 									<div class="text-center">
-										<img class="mx-auto" :src="require('/img/sunat_pdf.webp')" style="width: 35px" alt="">
+										<img class="mx-auto" src="https://infocatsoluciones.com/img/sunat_pdf.webp" alt="">
 										<p class="mb-0">Documento PDF</p>
 										<p class="mb-0"><small>Comprobante SUNAT</small></p>
 									</div>
@@ -77,8 +78,8 @@
 								</select>
 							</div>
 							<div class="col-4 d-flex align-items-end justify-content-center">
-								<button v-if="facturacion.tipoDocumento === '1' || facturacion.tipoDocumento === '4'" class="btn btn-outline-primary" @click="buscarReniec()"><span><img :src="require('/img/reniec_logo.webp')" style="width: 15px" alt=""></span> RENIEC</button>
-								<button v-if="facturacion.tipoDocumento === '6' " class="btn btn-outline-primary" @click="buscarSunat()"><span><img :src="require('/img/sunat_logo.webp')" style="width: 15px" alt=""></span> SUNAT</button>
+								<button v-if="facturacion.tipoDocumento === '1' || facturacion.tipoDocumento === '4'" class="btn btn-outline-primary" @click="buscarReniec()"><span><img src="https://infocatsoluciones.com/img/reniec_logo.webp" style="width: 15px" alt=""></span> RENIEC</button>
+								<button v-if="facturacion.tipoDocumento === '6' " class="btn btn-outline-primary" @click="buscarSunat()"><span><img src="https://infocatsoluciones.com/img/sunat_logo.webp" style="width: 15px" alt=""></span> SUNAT</button>
 							</div>
 						</div>
 
@@ -108,13 +109,17 @@
 								<div class="col-3 fw-bold">SubTotal</div>
 							</div>
 							<div class="row mb-2" v-for="(item, index) in facturacion.conceptos">
-								<div class="col-2"><input class="form-control" type="number" step="1" min="1" v-model="item.cantidad" @input="soloNumeros($event)"></div>
+								<div class="col-2"><input class="form-control" type="number" step="1" min="1" v-model="item.cantidad"></div>
 								<div class="col-7 d-flex">
 									<button v-if="index>0" class="btn-sm btn-outline-danger border-0" @click="facturacion.conceptos.splice(index,1)">
 									<i class="fa-solid fa-xmark"></i></button>
 									<input class="form-control" type="text" v-model="item.nombre">
 								</div>
-								<div class="col-3"><input class="form-control" type="number" step="1" min="1" v-model="item.precio" @input="soloNumeros($event)"></div>
+								<div class="col-3"><input class="form-control" type="number" step="0.1" min="0" v-model="item.precio"></div>
+							</div>
+							<div class="row mb-2 fw-bold" v-if="facturacion.conceptos.length > 1">
+								<div class="col-9 text-end">Total</div>
+								<div class="col-3">{{ totalConceptos }}</div>
 							</div>
 						</div>
 
@@ -153,7 +158,7 @@
 						<div class="d-flex mt-3">
 							<button class="btn btn-block btn-primary" :disabled="enviando" @click="generarComprobante()">
 								<span v-if="enviando" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-								<img v-else :src="require('/img/sunat_logo.webp')" style="width: 15px" alt="">
+								<img v-else src="https://infocatsoluciones.com/img/sunat_logo.webp" style="width: 15px" alt="">
 								{{ enviando ? 'Enviando...' : 'Generar comprobante' }}
 							</button>
 						</div>
@@ -164,10 +169,16 @@
 					</div>
 				</div>
 
-				<div class="modal-footer">
-				</div>
+			
 			</div>
 		</div>
+	</div>
+	<transition name="toast-dni">
+		<div v-if="notificacion.visible" class="toast-dni" :class="notificacion.tipo">
+			<i :class="notificacion.tipo === 'exito' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
+			<span>{{ notificacion.mensaje }}</span>
+		</div>
+	</transition>
 	</div>
 </template>
 <script>
@@ -179,6 +190,8 @@ export default{
 	data(){ return{
 		hoy: moment().format('YYYY-MM-DD'),
 		enviando: false,
+		notificacion:{ visible: false, tipo: 'exito', mensaje: '' },
+		notificacionTimer: null,
 		facturacion:{
 			tipoEmision:'03',
 			fecha: '',
@@ -206,6 +219,9 @@ export default{
 				4: { nombre: 'sancarlos', idSede: 4, ruc: '20614202476', idLocal: 2 } //idLocal: juego de sedes en el facturador final (Huáscar)
 			}
 			return sedes[this.idSede] || sedes[1]
+		},
+		totalConceptos(){
+			return this.facturacion.conceptos.reduce((acc, item) => acc + (Number(item.cantidad) || 0) * (Number(item.precio) || 0), 0).toFixed(2)
 		}
 	},
 	methods:{
@@ -239,6 +255,13 @@ export default{
         event.preventDefault(); // Evita que se ingrese el espacio
       }
     },
+		mostrarNotificacion(mensaje, tipo){
+			if(this.notificacionTimer) clearTimeout(this.notificacionTimer)
+			this.notificacion = { visible: true, tipo, mensaje }
+			this.notificacionTimer = setTimeout(() => {
+				this.notificacion.visible = false
+			}, 5000)
+		},
 		async buscarReniec(){
 			if(this.facturacion.ruc == ''){
 				alertify.notify('<i class="fa-solid fa-circle-check"></i> ' + 'Campo DNI/RUC está vacío', 'danger', 10);
@@ -254,21 +277,27 @@ export default{
 				},
 			})
 			
-			if(this.facturacion.ruc>0){ //Busca en la BD externa (RENIEC)
-				let respReniec = await this.axios.get("/api/buscarDni/"+this.facturacion.ruc+'?token='+localStorage.getItem('token'))
-				//console.log('se entrega', respReniec.status === 200,respReniec.data)
-				if(respReniec.status === 200 && respReniec.data){
-					this.facturacion.razonSocial = respReniec.data.apellido_paterno.trim() + ' ' + respReniec.data.apellido_materno.trim() + ' ' + respReniec.data.nombres.trim()
-					this.facturacion.direccion = '-'
-					return
-				}else{
-					this.facturacion.ruc = ''
-					this.facturacion.razonSocial = ''
-					this.facturacion.direccion = ''
-					this.$swal.fire({
-						title: 'DNI no ubicado',
-						timer: 1000, //1 seg
-					})
+			if(this.facturacion.ruc>0){ //Busca en la BD externa (RENIEC) - worker Infocat
+				try{
+					let respReniec = await this.axios.get('https://dnis.infocat.workers.dev/api/dni/'+this.facturacion.ruc+'/demo-fb2a1f6e5d4c3b2a1f6')
+					let datos = respReniec.data && respReniec.data.data ? respReniec.data.data : respReniec.data
+					// formato del worker: {dni, apellido: "PATERNO MATERNO", nombre: "NOMBRES", completo}
+					let nombres = datos.nombres || datos.nombre || ''
+					let apellidos = datos.apellido || datos.apellido_paterno || datos.apellidoPaterno || ''
+					let razon = (apellidos + ' ' + nombres).trim()
+					if(respReniec.status === 200 && razon !== ''){
+						this.facturacion.razonSocial = razon.replace(/\s+/g, ' ')
+						this.facturacion.direccion = '-'
+						this.mostrarNotificacion('DNI encontrado: ' + this.facturacion.razonSocial, 'exito')
+						return
+					}else{
+						this.facturacion.ruc = ''
+						this.facturacion.razonSocial = ''
+						this.facturacion.direccion = ''
+						this.mostrarNotificacion('DNI no ubicado', 'error')
+					}
+				}catch(error){
+					this.mostrarNotificacion('No se pudo consultar RENIEC', 'error')
 				}
 			}
 			this.facturacion.razonSocial = this.facturacion.razonSocial.replace(/\s+/g, ' ')
@@ -318,17 +347,6 @@ export default{
 			const url = `/api/pdfExtraCupon/${this.pago.id}?token=${localStorage.getItem('token')}`;
 			window.open(url, '_blank');
 		},
-		soloNumeros(event) {
-        let valor = event.target.value.replace(/[^0-9.]/g, '');
-        
-        // Un solo punto
-        const puntos = valor.match(/\./g);
-        if (puntos && puntos.length > 1) {
-            valor = valor.substring(0, valor.lastIndexOf('.'));
-        }
-        
-        event.target.value = valor;
-    },
 		generarComprobante(){
 			if( this.enviando ) return
 			if( !this.validaciones() ) return
@@ -538,12 +556,14 @@ export default{
 				precio: 0,
 				descuento: 0,
 				afecto: '1', //gravado
-				subTotal: 0
+				subTotal: 0 //sub
 			})
 		}
 	},
 	watch:{
-		'pago': function(newVal){
+		'pago': {
+			immediate: true, // DEBUG: permite que el watcher se ejecute con pagoDebug, que nunca cambia
+			handler: function(newVal){
 			if(this.pago.dniCliente){
 				if(newVal.voucher) return;
 				this.facturacion.ruc = newVal.dniCliente				
@@ -569,6 +589,7 @@ export default{
 				});
 				//this.facturacion.monto = newVal.price
 			}
+			}
 		}
 	}
 }
@@ -589,8 +610,51 @@ export default{
 }
 .impresionComprobante{
 	cursor:pointer;
+	transition: box-shadow 0.2s ease;
+}
+.impresionComprobante:hover{
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.impresionComprobante img{
+	width: 55px;
+}
+.impresionComprobante img + p{
+	font-weight: 600;
+}
+.impresionComprobante img + p + p small{
+	color: #6c757d;
 }
 .form-select{
 	color: #6e707e;
+}
+.toast-dni{
+	position: fixed;
+	bottom: 24px;
+	right: 24px;
+	z-index: 2000;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 16px;
+	border-radius: 8px;
+	background-color: #ffffff;
+	font-size: 0.9rem;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+	border: 1px solid transparent;
+}
+.toast-dni.exito{
+	border-color: #198754;
+	color: #198754;
+}
+.toast-dni.error{
+	border-color: #dc3545;
+	color: #dc3545;
+}
+.toast-dni-enter-active, .toast-dni-leave-active{
+	transition: opacity 0.3s, transform 0.3s;
+}
+.toast-dni-enter, .toast-dni-leave-to{
+	opacity: 0;
+	transform: translateY(10px);
 }
 </style>

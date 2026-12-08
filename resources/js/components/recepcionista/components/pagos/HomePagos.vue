@@ -337,7 +337,8 @@
 	<OffcanvasAdjuntos :id="idSeleccionado" :foto="foto" :habilitarEliminado="habilitarEliminado" ></OffcanvasAdjuntos>
 	<ModalDividirPago v-if="pagoSeleccionado" :pago="pagoSeleccionado" :idUsuario="$attrs.idUser"></ModalDividirPago>
 	
-		<ModalFacturacion :idSede="$attrs.idSede" :pago="pagoSeleccionado ?? []" ></ModalFacturacion>
+		<!-- DEBUG: se envía pagoDebug en lugar de pagoSeleccionado -->
+		<ModalFacturacion :idSede="$attrs.idSede" :pago="pagoSeleccionado" ></ModalFacturacion>
 	
 </div>
 </template>
@@ -356,6 +357,8 @@ export default{
 		return{
 			payments:[], sumaTipos:[], sumaSalidas:[], salidas:[], monedas:['Efectivo', 'Depósito bancario',  'POS', 'Aplicativo Yape', 'Banco: BCP', 'Banco: BBVA', 'Banco: Interbank', 'Banco: Nación', 'Banco: Scotiabank', 'Aplicativo Plin', 'Open pay'], idSeleccionado:-1,
 			idUsuario: null, tienePrivilegios: null, razon:'', queId:null, queINdex:null, contenido:'', eliminados:[], caso:{id:-1,index:-1,moneda:1, boleta:'', comprobante:'', observacion:'', tipo:-1}, foto:'', habilitarEliminado:false, fecha:moment().format('YYYY-MM-DD'), monedas:[], idSede:1, pagoSeleccionado:null,
+			// DEBUG: pago de prueba para ModalFacturacion (recordar restaurar :pago="pagoSeleccionado ?? []")
+			pagoDebug: {"id":49485,"patient_id":16709,"customer":"FARFAN URIBE LUCIO","categoria_egreso":null,"opcion_egreso":null,"price":"152.00","moneda":1,"type":5,"observation":null,"date":"2026-12-01","voucher":null,"voucher_issued":null,"appointment_id":67386,"created_at":"2026-12-01T18:35:05.000000Z","updated_at":"2026-12-01T18:35:05.000000Z","continuo":2,"user_id":1,"razon":"","activo":1,"rebaja":0,"motivoRebaja":null,"descuento":20,"motivoDescuento":"Convenio Corporativo: Colegio de Contadores","razonAdelanto":"","idMembresia":0,"tipo":-1,"idSede":1,"correlativo":44457,"numero_cuota":null,"paciente_certificado_id":null,"tramite_documentario_id":null,"empresa_servicio_id":null,"servicio":"Consulta inicial de Adulto","professional_id":0,"profesional_name":"Wilbert","fechaCita":"2026-12-01","sedeCitaNombre":"El Tambo","dniCliente":"45630000","tiene_adelanto":false,"horario":"09:15 am","horar":9,"detalle":"Consulta inicial de Adulto","user":{"nombre":"Recepción"},"patient":{"id":16709,"name":"FARFAN URIBE","nombres":"LUCIO","birth_date":"1998-05-02","dni":"45630000","email":"null","gender":1,"phone":"950000000","whatsapp_user":null,"occupation":"FDSFD","instruction_degree":3,"marital_status":1,"created_at":"2026-11-04T21:51:55.000000Z","updated_at":"2026-11-06T14:12:15.000000Z","discharge":null,"alta_psicologica":0,"alta_psiquiatrica":0,"faults":0,"type_dni":1,"club":0,"hobbies":"[]","activo":1,"motivo_deshabilitado":null,"etiqueta":null,"new_status":1,"seguimiento":1,"vivo":1,"recomendation":"Facebook","recomendacion_comentario":"SAFSF","sos":0,"is_interested":0,"funnel_stage":"captado","idSede":null,"empresa_id":10,"fecha_asociacion_empresa":"2026-11-06 09:12:15","assigned_user_id":null,"modality":"Presencial","converted_at":null,"alergias":null,"crm_referencia_id":null,"semaforo_activo":[]},"originalIndex":0,"isIncome":true,"displayType":"Pago Completo","displayIcon":"fa-calendar-check","displayBadgeClass":"badge-completo","iconBoxClass":"icon-completo","displayAmount":152,"patientName":"FARFAN URIBE LUCIO","serviceDetail":"Consulta inicial de Adulto","source":"payments"},
 			buscarVacio:true
 		}
 	},
